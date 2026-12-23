@@ -71,12 +71,23 @@ public class ConsoleMenu {
                     break;
                 }
 
-                case "3":
-                    System.out.println("退课");
+                case "3": {
+                    System.out.print("请输入要退选的课程编号：");
+
+                    if (!scanner.hasNextLine()) {
+                        return false;
+                    }
+
+                    String courseId = scanner.nextLine().trim();
+
+                    String result = service.drop(student, courseId);
+
+                    System.out.println(result);
                     break;
+                }
 
                 case "4":
-                    System.out.println("个人课表");
+                    printSchedule(student);
                     break;
 
                 case "0":
@@ -89,7 +100,8 @@ public class ConsoleMenu {
 
     }
 
-    private void printCourses()             //浏览课程
+    //浏览课程
+    private void printCourses()
     {
         List<Course> courses = service.listCourses();
         System.out.printf("%-6s %-15s %-6s %-16s %-6s %-6s%n",
@@ -102,6 +114,45 @@ public class ConsoleMenu {
                     course.getTime(),
                     course.getCapacity(),
                     course.getSelectedCount());
+        }
+    }
+
+    //打印个人课表
+    private void printSchedule(Student student) {
+        List<Course> selectedCourses =
+                service.listSelectedCourses(student);
+
+        if (selectedCourses.isEmpty()) {
+            System.out.println("当前没有已选课程！");
+            return;
+        }
+
+        String[] weekNames = {
+                "周一", "周二", "周三", "周四",
+                "周五", "周六", "周日"
+        };
+
+        System.out.println("========== 个人课表 ==========");
+
+        for (int day = 1; day <= 7; day++) {
+
+            boolean printed = false;
+
+            for (Course course : selectedCourses) {
+
+                if (course.getClassTime().getDayOfWeek() == day) {
+
+                    if (!printed) {
+                        System.out.println(weekNames[day - 1]);
+                        printed = true;
+                    }
+
+                    System.out.printf("  %-15s %-16s %.1f学分%n",
+                            course.getName(),
+                            course.getTime(),
+                            course.getCredits());
+                }
+            }
         }
     }
 }

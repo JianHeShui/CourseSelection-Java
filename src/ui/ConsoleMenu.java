@@ -2,7 +2,9 @@ package ui;
 
 import model.Student;
 import service.EnrollmentService;
+import model.Course;
 
+import java.util.List;
 import java.util.Scanner;
 
 public class ConsoleMenu {
@@ -51,12 +53,23 @@ public class ConsoleMenu {
             String choice = scanner.nextLine().trim();
             switch (choice) {
                 case "1":
-                    System.out.println("浏览课程");
+                    printCourses();
                     break;
 
-                case "2":
-                    System.out.println("选课");
+                case "2": {
+                    System.out.print("请输入要选择的课程编号：");
+
+                    if (!scanner.hasNextLine()) {
+                        return false;
+                    }
+
+                    String courseId = scanner.nextLine().trim();
+
+                    String result = service.enroll(student, courseId);
+
+                    System.out.println(result);
                     break;
+                }
 
                 case "3":
                     System.out.println("退课");
@@ -74,5 +87,21 @@ public class ConsoleMenu {
             }
         }
 
+    }
+
+    private void printCourses()             //浏览课程
+    {
+        List<Course> courses = service.listCourses();
+        System.out.printf("%-6s %-15s %-6s %-16s %-6s %-6s%n",
+                "编号", "名称", "学分", "上课时间", "容量", "已选人数");
+        for (Course course : courses) {
+            System.out.printf("%-6s %-15s %-6.1f %-16s %-6d %-6d%n",
+                    course.getId(),
+                    course.getName(),
+                    course.getCredits(),
+                    course.getTime(),
+                    course.getCapacity(),
+                    course.getSelectedCount());
+        }
     }
 }

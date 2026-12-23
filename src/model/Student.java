@@ -16,10 +16,20 @@ public class Student {
         return this.id;
     }
 
-    public boolean hasCourse(String courseId) {
+    public boolean hasCourse(String courseId) {         //判重
         return selectedCourseIds.contains(courseId);
     }
-    public boolean addCourse(String courseId) {
+    public boolean addCourse(String courseId) {         //添加课程
         return selectedCourseIds.add(courseId);
+    }
+
+    //创建选课副本表
+    public Set<String> getSelectedCourseIds() {
+        return new LinkedHashSet<>(selectedCourseIds);
+    }
+
+    //移除课程
+    public boolean removeCourse(String courseId) {
+        return selectedCourseIds.remove(courseId);
     }
 }

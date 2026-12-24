@@ -10,7 +10,11 @@ public class Course {
     private int selectedCount;
 
     public Course(String id, String name, double credits, String time, int capacity) {
-        this.id = id;
+        if (id == null || id.trim().isEmpty()) {
+            throw new IllegalArgumentException("课程编号不能为空");
+        }
+
+        this.id = normalizeId(id);
         this.name = name;
         this.credits = credits;
         this.time = time;

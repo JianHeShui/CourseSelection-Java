@@ -1,10 +1,12 @@
 package storage;
 
-
+import service.EnrollmentService;
 import model.Course;
 import model.Student;
 import model.ClassTime;
 
+import java.nio.charset.MalformedInputException;
+import java.nio.file.AccessDeniedException;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Files;
@@ -13,13 +15,14 @@ import java.util.*;
 
 public class TextDataStore {
 
+    private static final int EXPECTED_COURSE_COUNT = 20;
+
     public static Map<String, Course> loadCourses(Path path)
             throws IOException {
 
         Map<String, Course> courses = new LinkedHashMap<>();
 
-        List<String> lines =
-                Files.readAllLines(path, StandardCharsets.UTF_8);
+        List<String> lines = readLines(path);
 
         for (int i = 0; i < lines.size(); i++) {
 
@@ -73,16 +76,79 @@ public class TextDataStore {
                         path + " 第" + (i + 1) + "行：" + e.getMessage(), e);
             }
         }
+        //检查课程数目合法性
+        if (courses.size() != EXPECTED_COURSE_COUNT) {
+            throw new IOException(
+                    path + " 应有 " + EXPECTED_COURSE_COUNT
+                            + " 门课程，实际有 " + courses.size() + " 门");
+        }
 
         return courses;
     }
+
+    //读取校验
+    private static List<String> readLines(Path path)
+            throws IOException {
+
+        if (Files.isDirectory(path)) {
+            throw new IOException(
+                    "无法读取 " + path + "，该路径是目录");
+        }
+
+        List<String> lines;
+
+        try {
+            lines = new ArrayList<>(
+                    Files.readAllLines(path, StandardCharsets.UTF_8));
+
+        } catch (MalformedInputException e) {
+            throw new IOException(
+                    "无法读取 " + path + "，请使用UTF-8编码", e);
+
+        } catch (AccessDeniedException e) {
+            throw new IOException(
+                    "无法读取 " + path + "，请检查访问权限", e);
+
+        } catch (IOException e) {
+            throw new IOException(
+                    "读取 " + path + " 失败：" + e.getMessage(), e);
+        }
+
+        if (lines.isEmpty()) {
+            throw new IOException(path + " 为空，已停止加载");
+        }
+
+        if (lines.get(0).startsWith("\uFEFF")) {
+            lines.set(0, lines.get(0).substring(1));//BOM处理
+        }
+
+        return lines;
+    }
+
+    //写入校验
+    private static void writeLines(
+            Path path, List<String> lines) throws IOException {
+
+        try {
+            Files.write(path, lines, StandardCharsets.UTF_8);
+
+        } catch (AccessDeniedException e) {
+            throw new IOException(
+                    "无法写入 " + path + "，请检查只读属性和权限", e);
+
+        } catch (IOException e) {
+            throw new IOException(
+                    "写入 " + path + " 失败：" + e.getMessage(), e);
+        }
+    }
+
+
     public static void restoreStudentSelections(
             Path path,
             Map<String, Student> students,
             Map<String, Course> courses) throws IOException {
 
-        List<String> lines =
-                Files.readAllLines(path, StandardCharsets.UTF_8);
+        List<String> lines = readLines(path);
 
         Set<String> seenStudentIds = new HashSet<>();
 
@@ -125,6 +191,14 @@ public class TextDataStore {
                     }
 
                     // 恢复选课记录
+                    Course conflict =
+                            EnrollmentService.findConflict(student, course, courses);
+
+                    if (conflict != null) {
+                        throw new IllegalArgumentException(
+                                "学号 " + studentId + " 的课程 " + courseId
+                                        + " 与 " + conflict.getId() + " 时间冲突");
+                    }
                     student.addCourse(course.getId());
                     course.increaseSelectedCount();
                 }
@@ -134,7 +208,18 @@ public class TextDataStore {
                         path + " 第" + (i + 1) + "行：" + e.getMessage(), e);
             }
         }
+
+        // 检查学生记录
+        Set<String> missing = new LinkedHashSet<>(students.keySet());
+
+        missing.removeAll(seenStudentIds);
+
+        if (!missing.isEmpty()) {
+            throw new IOException(path + " 缺少学生记录：" + missing);
+        }
+
     }
+
     public static void saveCourses(
             Path path,
             Map<String, Course> courses) throws IOException {
@@ -153,7 +238,7 @@ public class TextDataStore {
             lines.add(line);
         }
 
-        Files.write(path, lines, StandardCharsets.UTF_8);
+        writeLines(path, lines);
     }
     public static void saveStudents(
             Path path,
@@ -172,6 +257,6 @@ public class TextDataStore {
             lines.add(line);
         }
 
-        Files.write(path, lines, StandardCharsets.UTF_8);
+        writeLines(path, lines);
     }
 }

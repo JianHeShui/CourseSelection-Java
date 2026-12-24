@@ -24,8 +24,12 @@ public class EnrollmentService {
     }
 
     //查找课程编号
-    public Course findCourse(String courseId) {
-        return courses.get(courseId);
+    public Course findCourse(String rawId) {
+        if (rawId == null || rawId.trim().isEmpty()) {
+            return null;
+        }
+
+        return courses.get(Course.normalizeId(rawId));
     }
 
     //课程排序 先学分后编号
@@ -65,7 +69,7 @@ public class EnrollmentService {
             return "课程编号不能为空！";
         }
 
-        Course course = findCourse(Course.normalizeId(courseId));   //创建依赖对象
+        Course course = findCourse(courseId);
 
         if (course == null) {
             return "课程不存在！";
@@ -76,12 +80,12 @@ public class EnrollmentService {
         if (student.hasCourse(course.getId())) {
             return "您已经选择了该课程！";
         }
-        ClassTime newTime = course.getClassTime();
 
-        for (Course selectedCourse : listSelectedCourses(student)) {
-            if (newTime.conflictsWith(selectedCourse.getClassTime())) {
-                return "与课程 " + selectedCourse.getName() + " 时间冲突！";
-            }
+
+        Course conflict = findConflict(student, course, courses);
+
+        if (conflict != null) {
+            return "与课程 " + conflict.getName() + " 时间冲突！";
         }
         student.addCourse(course.getId());
         course.increaseSelectedCount();
@@ -96,7 +100,7 @@ public class EnrollmentService {
             return "课程编号不能为空！";
         }
 
-        Course course = findCourse(Course.normalizeId(courseId));
+        Course course = findCourse(courseId);
 
         if (course == null) {
             return "课程不存在！";
@@ -116,5 +120,29 @@ public class EnrollmentService {
         }
 
         return "退课失败！";
+    }
+
+    //冲突判断
+    public static Course findConflict(
+            Student student,
+            Course candidate,
+            Map<String, Course> courses) {
+
+        ClassTime newTime = candidate.getClassTime();
+
+        for (String id : student.getSelectedCourseIds()) {
+
+            Course selected = courses.get(id);
+
+            if (selected == null) {
+                throw new IllegalArgumentException("已选课程不存在：" + id);
+            }
+
+            if (newTime.conflictsWith(selected.getClassTime())) {
+                return selected;
+            }
+        }
+
+        return null;
     }
 }

@@ -3,7 +3,11 @@ import model.Course;
 import model.Student;
 import service.EnrollmentService;
 import ui.ConsoleMenu;
+import storage.TextDataStore;
 
+import java.nio.file.Path;
+import java.nio.file.Files;
+import java.io.IOException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -14,37 +18,53 @@ import java.util.*;
 public class Main {
 
     public static void main(String[] args) {
+
         System.out.println("学生选课系统");
 
-        Map<String,Course> courses = createDefaultCourses();
-        System.out.println("课程总数："+courses.size());
+        Path coursePath = Path.of("courses.txt");
+        Path studentPath = Path.of("students.txt");//创建路径
 
-        Map<String, Student> students = createDefaultStudents();
-        System.out.println("学生总数："+ students.size());
-
-        EnrollmentService service = new EnrollmentService(courses, students);
-        Scanner scanner = new Scanner(System.in);
-        ConsoleMenu menu = new ConsoleMenu(scanner, service);
-        menu.run();
-
-        Path path = Path.of("practice-students.txt");//创建路径对象
-
-        List<String> lines = new ArrayList<>();
-
-        lines.add("2024001,C01,C03");
-        lines.add("2024002");
         try {
-            Files.write(path, lines, StandardCharsets.UTF_8);
+            // 初始化，加载课程
+            Map<String, Course> courses;
 
-            List<String> loadedLines =
-                    Files.readAllLines(path, StandardCharsets.UTF_8);
+            if (Files.exists(coursePath)) {
+                courses = TextDataStore.loadCourses(coursePath);//加载
+            } else {
+                courses = createDefaultCourses();//初始化
+            }
 
-            for (String line : loadedLines) {
-                System.out.println(line);
+            // 初始化学生
+            Map<String, Student> students = createDefaultStudents();
+
+            if (Files.exists(studentPath)) {
+                TextDataStore.restoreStudentSelections(
+                        studentPath, students, courses);
+            }
+
+            System.out.println("课程总数：" + courses.size());
+            System.out.println("学生总数：" + students.size());
+
+            // 启动系统
+            EnrollmentService service =
+                    new EnrollmentService(courses, students);
+
+            Scanner scanner = new Scanner(System.in);
+
+            ConsoleMenu menu = new ConsoleMenu(scanner, service);
+
+            boolean normalExit = menu.run();
+
+            // 退出保存
+            if (normalExit) {
+                TextDataStore.saveCourses(coursePath, courses);
+                TextDataStore.saveStudents(studentPath, students);
+
+                System.out.println("数据保存成功！");
             }
 
         } catch (IOException e) {
-            System.out.println("文件读写失败：" + e.getMessage());
+            System.out.println("数据读写失败：" + e.getMessage());
         }
     }
 

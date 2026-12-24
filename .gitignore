@@ -32,8 +32,10 @@ bin/
 *.class
 target/
 
-# 本地文件读写练习生成的数据
+# 本地运行生成的数据
 /practice-students.txt
+/courses.txt
+/students.txt
 
 ### Mac OS ###
 .DS_Store

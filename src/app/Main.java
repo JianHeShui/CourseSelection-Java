@@ -4,10 +4,11 @@ import model.Student;
 import service.EnrollmentService;
 import ui.ConsoleMenu;
 
-import java.util.Map;
-import java.util.LinkedHashMap;
-import java.util.Scanner;
-
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
 
 
 public class Main {
@@ -26,6 +27,25 @@ public class Main {
         ConsoleMenu menu = new ConsoleMenu(scanner, service);
         menu.run();
 
+        Path path = Path.of("practice-students.txt");//创建路径对象
+
+        List<String> lines = new ArrayList<>();
+
+        lines.add("2024001,C01,C03");
+        lines.add("2024002");
+        try {
+            Files.write(path, lines, StandardCharsets.UTF_8);
+
+            List<String> loadedLines =
+                    Files.readAllLines(path, StandardCharsets.UTF_8);
+
+            for (String line : loadedLines) {
+                System.out.println(line);
+            }
+
+        } catch (IOException e) {
+            System.out.println("文件读写失败：" + e.getMessage());
+        }
     }
 
     private static void printCourse(Course course) {
